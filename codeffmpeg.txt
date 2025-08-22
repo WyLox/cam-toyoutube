@@ -1,0 +1,22 @@
+while ($true) {
+    Write-Host "`nVérification de l’accessibilité du flux RTSP..."
+
+
+    Start-Process -FilePath "ffmpeg" -ArgumentList '-rtsp_transport tcp -i "rtsp://user:psswd@192.168.50.25:554/Streaming/Channels/102" -t 5 -f null -' -NoNewWindow -Wait
+
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "RTSP stream inaccessible. Diffusion de secours..."
+
+        
+        Start-Process -FilePath "ffmpeg" -ArgumentList '-loop 1 -i "image.jpg" -f lavfi -i anullsrc=channel_layout=mono:sample_rate=8000 -shortest -c:v libx264 -preset veryfast -tune stillimage -c:a aac -b:a 32k -f flv "rtmp://a.rtmp.youtube.com/live2/apikey"' -NoNewWindow -Wait
+
+        Start-Sleep -Seconds 10
+    } else {
+        Write-Host "RTSP stream accessible. Diffusion en direct..."
+
+        
+        Start-Process -FilePath "ffmpeg" -ArgumentList '-rtsp_transport tcp -i "rtsp://user:psswd@192.168.50.25:554/Streaming/Channels/102" -f lavfi -i anullsrc=channel_layout=mono:sample_rate=8000 -c:v copy -c:a aac -b:a 32k -f flv "rtmp://a.rtmp.youtube.com/live2/apikey"' -NoNewWindow -Wait
+    }
+
+    Start-Sleep -Seconds 3
+}
